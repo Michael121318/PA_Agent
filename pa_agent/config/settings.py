@@ -175,7 +175,7 @@ class RiskSettings(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    min_net_rr: float = Field(default=2.0, gt=0, le=20)
+    min_net_rr: float = Field(default=2.0, ge=2.0, le=20)
     fee_rate_per_side: float | None = Field(default=None, ge=0, lt=0.05)
     slippage_rate_per_side: float | None = Field(default=None, ge=0, lt=0.05)
     funding_rate_buffer: float | None = Field(default=None, ge=0, lt=0.05)
