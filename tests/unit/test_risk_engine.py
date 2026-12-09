@@ -70,6 +70,14 @@ def test_only_btc_and_eth_usdt_are_supported():
     assert any("only supports BTCUSDT and ETHUSDT" in item for item in result["errors"])
 
 
+@pytest.mark.parametrize("symbol", ["BTCUSDT", "BTC/USDT", "BINANCE:BTCUSDT.P", "BINANCE:BTC/USDT:USDT"])
+def test_binance_perpetual_symbol_aliases_are_normalized(symbol):
+    result = evaluate_trade_plan(
+        _plan(target=108.0), symbol=symbol, costs=COSTS
+    )
+    assert result["approved"] is True
+
+
 def test_net_rr_below_two_is_rejected():
     result = evaluate_trade_plan(
         _plan(target=102.1), symbol="BTCUSDT", costs=COSTS
