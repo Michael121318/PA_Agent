@@ -7,9 +7,6 @@ from typing import Any
 from pa_agent.util.trade_metrics import (
     compute_risk_reward,
     format_estimated_win_rate,
-    max_risk_reward_ratio,
-    min_risk_reward_ratio,
-    passes_trader_equation,
 )
 from pa_agent.ai.cycle_enums import format_cycle_position, format_cycle_with_direction, format_trend_label
 
@@ -512,33 +509,28 @@ class DecisionPanel(QWidget):
             self._set_conclusion_bar_style()
 
             rr = compute_risk_reward(entry, tp, sl, direction)
+            risk_metrics = decision.get("risk_metrics")
+            net_rr = None
+            if isinstance(risk_metrics, dict):
+                try:
+                    candidate = float(risk_metrics.get("net_risk_reward"))
+                    if candidate > 0:
+                        net_rr = candidate
+                except (TypeError, ValueError):
+                    net_rr = None
             if rr is not None:
-                ratio = float(rr["ratio"])
                 risk = float(rr["risk"])
                 reward = float(rr["reward"])
-                win_pct = _parse_score_100(decision.get("estimated_win_rate"))
-                eq_ok = (
-                    win_pct is not None
-                    and passes_trader_equation(win_pct, risk, reward)
-                )
-                min_rr = min_risk_reward_ratio(decision_stance)
-                max_rr = max_risk_reward_ratio()
-                metrics_ok = (
-                    ratio >= min_rr
-                    and (max_rr is None or ratio <= max_rr)
-                    and (eq_ok if win_pct is not None else True)
-                )
-                eq_note = ""
-                if win_pct is not None:
-                    eq_note = " · 方程通过" if eq_ok else " · 方程不通过"
-                lite_view = decision.get("trace_source") == "local_rules"
-                if lite_view:
-                    # RR / trader-equation gating is not applied on this route.
-                    eq_note = ""
-                self._rr_inline_label.setText(
-                    f"盈亏比  {rr['ratio_text']}（风险 {risk:.4g} / 回报 {reward:.4g}）{eq_note}"
-                )
-                rr_color = "#8b949e" if lite_view else ("#3fb950" if metrics_ok else "#f85149")
+                if net_rr is not None:
+                    self._rr_inline_label.setText(
+                        f"净盈亏比  {net_rr:.2f}:1（净风险 {risk_metrics['net_risk']:.5g} / 净回报 {risk_metrics['net_reward']:.5g}）"
+                    )
+                    rr_color = "#3fb950"
+                else:
+                    self._rr_inline_label.setText(
+                        f"毛盈亏比  {rr['ratio_text']}（净成本模型未核验，不代表通过风控）"
+                    )
+                    rr_color = "#8b949e"
                 self._rr_inline_label.setStyleSheet(
                     f"color: {rr_color}; font-size: 15px; font-weight: bold;"
                 )
@@ -552,9 +544,9 @@ class DecisionPanel(QWidget):
 
             win_rate = format_estimated_win_rate(decision)
             if win_rate:
-                self._win_rate_inline_label.setText(f"预估胜率  {win_rate}")
+                self._win_rate_inline_label.setText(f"模型估算胜率（未校准）  {win_rate}")
             else:
-                self._win_rate_inline_label.setText("预估胜率  —")
+                self._win_rate_inline_label.setText("模型估算胜率（未校准）  —")
             self._win_rate_inline_label.setVisible(True)
 
             self._apply_trade_confidence_inline(
