@@ -105,38 +105,9 @@ def _valid_price(value: Any) -> bool:
 
 
 def fill_missing_tp1_from_rr(decision: dict[str, Any]) -> bool:
-    """Give a missing TP1 a 1R target when entry and stop are otherwise valid.
-
-    The lite model sometimes returns an entry and a stop but no take-profit.
-    Rather than discard the plan, widen a target outward from the risk distance
-    (1R, matching MIN_RISK_REWARD_RATIO) and tag the source so the invented
-    level is visible instead of being passed off as the model's own number.
-    """
-    if decision.get("order_type") == "不下单":
-        return False
-    if _valid_price(decision.get("take_profit_price")):
-        return False
-    entry = decision.get("entry_price")
-    stop = decision.get("stop_loss_price")
-    if not (_valid_price(entry) and _valid_price(stop)):
-        return False
-    risk = abs(float(entry) - float(stop))
-    if risk <= 0:
-        return False
-    text = str(decision.get("order_direction") or "").strip().lower()
-    if "多" in text or text in ("long", "buy", "bull"):
-        long = True
-    elif "空" in text or text in ("short", "sell", "bear"):
-        long = False
-    else:
-        return False
-    target = float(entry) + risk if long else float(entry) - risk
-    decision["take_profit_price"] = round(target, 6)
-    decision["target_1_source"] = "rr_floor_local_adjustment"
-    tp2 = decision.get("take_profit_price_2")
-    if not (_valid_price(tp2) and ((long and float(tp2) >= target) or (not long and float(tp2) <= target))):
-        decision["take_profit_price_2"] = decision["take_profit_price"]
-    return True
+    """Deprecated compatibility shim: never invent a model's take-profit."""
+    _ = decision
+    return False
 
 
 def plan_problem(decision: dict[str, Any]) -> str | None:
