@@ -170,6 +170,17 @@ class PushPlusSettings(BaseModel):
     token: str = ""
 
 
+class RiskSettings(BaseModel):
+    """Strict BTC/ETH risk controls; costs must be explicitly configured."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    min_net_rr: float = Field(default=2.0, gt=0, le=20)
+    fee_rate_per_side: float | None = Field(default=None, ge=0, lt=0.05)
+    slippage_rate_per_side: float | None = Field(default=None, ge=0, lt=0.05)
+    funding_rate_buffer: float | None = Field(default=None, ge=0, lt=0.05)
+
+
 class Settings(BaseModel):
     """Root settings object persisted to config/settings.json."""
     model_config = ConfigDict(extra="ignore")
@@ -178,6 +189,7 @@ class Settings(BaseModel):
     general: GeneralSettings = Field(default_factory=GeneralSettings)
     prompt: PromptSettings = Field(default_factory=PromptSettings)
     validation: ValidationSettings = Field(default_factory=ValidationSettings)
+    risk: RiskSettings = Field(default_factory=RiskSettings)
     feishu: FeishuSettings = Field(default_factory=FeishuSettings)
     pushplus: PushPlusSettings = Field(default_factory=PushPlusSettings)
     tushare: TushareSettings = Field(default_factory=TushareSettings)
