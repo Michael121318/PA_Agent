@@ -15,7 +15,7 @@
     "context_warning_threshold_pct": 99999999.0,
     "last_data_source": "mt5",
     "last_tradingview_exchange": "OANDA",
-    "last_symbol": "XAUUSDm",
+    "last_symbol": "BTCUSDT",
     "last_timeframe": "15m",
     "decision_flow_auto_play": true,
     "decision_flow_play_seconds": 50,
@@ -40,6 +40,12 @@
     "trace_semantic_checks": true,
     "strict_bar_by_bar_features": true,
     "disable_truncation_repair": true
+  },
+  "risk": {
+    "min_net_rr": 2.0,
+    "fee_rate_per_side": null,
+    "slippage_rate_per_side": null,
+    "funding_rate_buffer": null
   },
   "feishu": {
     "enabled": true,
