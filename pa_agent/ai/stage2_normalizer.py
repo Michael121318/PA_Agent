@@ -718,6 +718,7 @@ def _section14_violated(trace: Any) -> bool:
 
 def _clear_decision_to_no_order(decision: dict[str, Any], reason: str = "") -> None:
     decision["order_type"] = "不下单"
+    decision.pop("risk_metrics", None)
     for field in _NO_ORDER_PRICE_FIELDS:
         decision[field] = None
     decision["estimated_win_rate"] = None
@@ -962,7 +963,7 @@ def _coerce_decision_when_trade_metrics_fail(
     errors = list(result.get("errors") or [])
     metrics = result.get("metrics")
     if metrics is not None:
-        out["risk_metrics"] = {
+        decision["risk_metrics"] = {
             "gross_risk": metrics["gross_risk"],
             "gross_reward": metrics["gross_reward"],
             "net_risk": metrics["net_risk"],
