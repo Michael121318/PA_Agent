@@ -320,69 +320,41 @@ def validate_order_trade_metrics(
     decision_stance: str | None = None,
     kline_frame: Any = None,
     bar_analysis: dict[str, Any] | None = None,
-    apply_rr_cap_adjustment: bool = True,
+    apply_rr_cap_adjustment: bool = False,
     allow_single_target: bool = False,
 ) -> list[str]:
-    """Validate entry/TP/SL geometry, RR floor, and trader equation for live orders."""
-    order_type = decision.get("order_type")
-    if order_type not in ("限价单", "突破单", "市价单"):
+    """Legacy structural checks; strict net RR is enforced by risk_engine.
+
+    AI-estimated win rate is intentionally not treated as calibrated evidence.
+    This compatibility function never edits entry, stop, or target prices.
+    """
+    _ = decision_stance, apply_rr_cap_adjustment
+    if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
         return []
 
-    if apply_rr_cap_adjustment:
-        adjust_decision_stop_for_tp1_rr_cap(decision, kline_frame=kline_frame)
-
-    entry = decision.get("entry_price")
-    tp = decision.get("take_profit_price")
-    sl = decision.get("stop_loss_price")
-    direction = decision.get("order_direction")
-    rr = compute_risk_reward(entry, tp, sl, direction)
+    rr = compute_risk_reward(
+        decision.get("entry_price"),
+        decision.get("take_profit_price"),
+        decision.get("stop_loss_price"),
+        decision.get("order_direction"),
+    )
     if rr is None:
         return [
-            "decision prices: entry/stop/target must form a valid long (sl<entry<tp) "
-            "or short (tp<entry<sl) trade with positive risk and reward"
+            "decision prices: entry/stop/target must form valid long or short geometry "
+            "with positive risk and reward"
         ]
 
     errors: list[str] = []
-    ratio = float(rr["ratio"])
-    risk = float(rr["risk"])
-    reward = float(rr["reward"])
-    min_rr = min_risk_reward_ratio(decision_stance)
-
-    if ratio < min_rr:
+    if float(rr["ratio"]) + 1e-12 < MIN_RISK_REWARD_RATIO:
         errors.append(
-            f"decision prices: risk_reward {rr['ratio_text']} is below minimum "
-            f"{min_rr:.2f}:1 for this stance; adjust take_profit/stop_loss or set "
-            "order_type=不下单 with 10.3=否"
+            f"gross risk_reward {rr['ratio_text']} is below the legacy minimum "
+            f"{MIN_RISK_REWARD_RATIO:.2f}:1; strict net RR must be at least 2:1"
         )
-
-    max_rr = max_risk_reward_ratio()
-    if max_rr is not None and ratio > max_rr + 1e-9:
-        errors.append(
-            f"decision prices: risk_reward {rr['ratio_text']} exceeds maximum "
-            f"{max_rr:.2f}:1 for TP1 after stop adjustment; set order_type=不下单 "
-            "with 10.3=否"
-        )
-
-    win_rate = _parse_win_rate(decision.get("estimated_win_rate"))
-    if win_rate is None:
-        errors.append(
-            "decision.estimated_win_rate: required integer 0–100 when placing an order"
-        )
-    elif not passes_trader_equation(win_rate, risk, reward):
-        ev = win_rate / 100.0 * reward - (1.0 - win_rate / 100.0) * risk
-        errors.append(
-            f"decision prices: trader equation fails at {win_rate:.0f}% win rate "
-            f"(risk={risk:.4g}, reward={reward:.4g}, expectancy≈{ev:.4g}); "
-            "10.3 must be 否 and order_type=不下单 unless prices are fixed"
-        )
-
     if kline_frame is not None:
-        errors.extend(
-            validate_limit_order_k1_freshness(
-                decision, kline_frame, bar_analysis=bar_analysis
-            )
-        )
-
-    errors.extend(validate_take_profit_2_geometry(decision, allow_single_target=allow_single_target))
-
+        errors.extend(validate_limit_order_k1_freshness(
+            decision, kline_frame, bar_analysis=bar_analysis
+        ))
+    errors.extend(validate_take_profit_2_geometry(
+        decision, allow_single_target=allow_single_target
+    ))
     return errors
