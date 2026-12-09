@@ -47,16 +47,9 @@ def ensure_min_rr(decision: dict[str, Any], *, min_rr: float = 1.0) -> bool:
 
 
 def reconcile_lite_decision(out: dict[str, Any], original: dict[str, Any], *, frame=None, decision_stance=None) -> None:
+    """Keep lite display formatting separate from the shared risk decision."""
+    _ = frame, decision_stance
     final = out.get("decision") or {}
-    # The lite contract renders the model's plan without RR / trader-equation
-    # gating (explicit user decision); only price finiteness and long/short
-    # geometry are enforced earlier, in lite_contract.plan_problem.
-    if ensure_min_rr(final):
-        out["decision_adjustment_tp"] = {
-            "min_rr": 1.0,
-            "from_take_profit": (original.get("take_profit_price")),
-            "to_take_profit": final.get("take_profit_price"),
-        }
     out["model_decision"] = copy.deepcopy(original)
     before, after = original.get("order_type"), final.get("order_type")
     if before == after:
