@@ -163,10 +163,7 @@ def model_fields(obj: dict[str, Any]) -> dict[str, Any]:
     model_original = copy.deepcopy(decision) if isinstance(decision, dict) else None
     if isinstance(decision, dict):
         decision.pop("target_2_source", None)
-        # A missing TP1 with a valid entry/stop is recoverable on this route:
-        # fill a 1R target instead of discarding the whole plan.
-        if fill_missing_tp1_from_rr(decision):
-            out["target_1_source"] = decision.get("target_1_source")
+        # Do not synthesize TP1. Missing targets must fail the shared strict gate.
     problem = plan_problem(decision) if isinstance(decision, dict) else None
     if problem:
         out["model_decision"] = model_original
