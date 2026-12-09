@@ -41,39 +41,9 @@ def guard_summary(reason: str) -> str:
 
 
 def ensure_min_rr(decision: dict[str, Any], *, min_rr: float = 1.0) -> bool:
-    """Lift the target so reward/risk reaches *min_rr* (long and short).
-
-    Only widens the target outward; never moves entry or stop. Used for the
-    lite route, where a sub-1R plan would otherwise be displayed as-is.
-    """
-    if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
-        return False
-    try:
-        entry = float(decision.get("entry_price"))
-        stop = float(decision.get("stop_loss_price"))
-        target = float(decision.get("take_profit_price"))
-    except (TypeError, ValueError):
-        return False
-    risk = abs(entry - stop)
-    if risk <= 0:
-        return False
-    reward = abs(target - entry)
-    if reward + 1e-12 >= risk * min_rr:
-        return False
-    long = target > entry
-    new_target = entry + risk * min_rr if long else entry - risk * min_rr
-    decision["take_profit_price"] = round(new_target, 6)
-    tp2 = decision.get("take_profit_price_2")
-    try:
-        tp2_val = float(tp2)
-    except (TypeError, ValueError):
-        tp2_val = None
-    if tp2_val is not None:
-        # Keep the second target beyond the (possibly widened) first one.
-        decision["take_profit_price_2"] = round(
-            max(tp2_val, new_target) if long else min(tp2_val, new_target), 6)
-    decision["target_rr_source"] = "min_rr_1_0_local_adjustment"
-    return True
+    """Deprecated compatibility shim: display code must never invent targets."""
+    _ = decision, min_rr
+    return False
 
 
 def reconcile_lite_decision(out: dict[str, Any], original: dict[str, Any], *, frame=None, decision_stance=None) -> None:
