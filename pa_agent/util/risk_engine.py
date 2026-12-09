@@ -129,7 +129,12 @@ def evaluate_trade_plan(
 ) -> dict[str, Any]:
     """Evaluate a proposed BTC/ETH trade. Does not mutate the model decision."""
     errors = costs.validate()
-    normalized_symbol = str(symbol or "").upper().replace("/", "").replace(" ", "")
+    raw_symbol = str(symbol or "").upper().strip().replace(":USDT", "").replace(":USD", "")
+    if ":" in raw_symbol:
+        raw_symbol = raw_symbol.rsplit(":", 1)[-1]
+    normalized_symbol = raw_symbol.replace("/", "").replace(" ", "")
+    if normalized_symbol.endswith(".P"):
+        normalized_symbol = normalized_symbol[:-2]
     if normalized_symbol not in SUPPORTED_SYMBOLS:
         errors.append("strict BTC/ETH risk engine only supports BTCUSDT and ETHUSDT")
     if (isinstance(min_net_rr, bool) or not isinstance(min_net_rr, (int, float))
