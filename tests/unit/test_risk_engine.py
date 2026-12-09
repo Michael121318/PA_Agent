@@ -54,6 +54,14 @@ def test_missing_cost_assumptions_fail_closed():
     assert any("missing fee_rate_per_side" in item for item in result["errors"])
 
 
+def test_caller_cannot_lower_floor_below_two_r():
+    result = evaluate_trade_plan(
+        _plan(target=110.0), symbol="BTCUSDT", costs=COSTS, min_net_rr=1.0
+    )
+    assert result["approved"] is False
+    assert any("cannot be lower" in item for item in result["errors"])
+
+
 def test_only_btc_and_eth_usdt_are_supported():
     result = evaluate_trade_plan(
         _plan(), symbol="SOLUSDT", costs=COSTS
