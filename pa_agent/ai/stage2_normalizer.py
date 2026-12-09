@@ -936,53 +936,66 @@ def _coerce_decision_when_trade_metrics_fail(
     decision_stance: str | None = None,
     kline_frame: Any = None,
 ) -> bool:
-    """After breakout entry snap, reject orders that still fail RR / trader equation."""
+    """Apply the same deterministic strict2 gate to primary and lite contracts."""
     decision = out.get("decision")
     if not isinstance(decision, dict) or decision.get("order_type") not in _TRADE_ORDER_TYPES:
         return False
-    if decision.get("entry_price") is None:
-        return False
-    if out.get("analysis_contract") == "lite_contract":
-        # Explicit user decision: the weak fallback contract renders the model's
-        # plan as-is. RR / trader-equation / win-rate gates do not apply here;
-        # price finiteness and long/short geometry are still checked upstream.
-        return False
 
-    from pa_agent.util.trade_metrics import validate_order_trade_metrics
-
-    metric_errors = validate_order_trade_metrics(
-        decision,
-        allow_single_target=out.get("analysis_contract") == "lite_contract",
-        decision_stance=decision_stance,
-        kline_frame=kline_frame,
-        bar_analysis=out.get("bar_analysis")
-        if isinstance(out.get("bar_analysis"), dict)
-        else None,
+    from pa_agent.config.settings import load_settings
+    from pa_agent.util.risk_engine import cost_model_from_settings, evaluate_trade_plan
+    from pa_agent.util.trade_metrics import (
+        validate_limit_order_k1_freshness,
+        validate_take_profit_2_geometry,
     )
-    if not metric_errors:
+
+    settings = load_settings()
+    risk_cfg = settings.risk
+    symbol = str(getattr(kline_frame, "symbol", "") or settings.general.last_symbol or "")
+    result = evaluate_trade_plan(
+        decision,
+        symbol=symbol,
+        costs=cost_model_from_settings(settings),
+        min_net_rr=risk_cfg.min_net_rr,
+    )
+    errors = list(result.get("errors") or [])
+    metrics = result.get("metrics")
+    if metrics is not None:
+        out["risk_metrics"] = {
+            "gross_risk": metrics["gross_risk"],
+            "gross_reward": metrics["gross_reward"],
+            "net_risk": metrics["net_risk"],
+            "net_reward": metrics["net_reward"],
+            "net_risk_reward": metrics["net_ratio"],
+            "required_net_risk_reward": risk_cfg.min_net_rr,
+            "cost_model": "configured",
+        }
+    if kline_frame is not None:
+        errors.extend(validate_limit_order_k1_freshness(
+            decision, kline_frame,
+            bar_analysis=out.get("bar_analysis") if isinstance(out.get("bar_analysis"), dict) else None,
+        ))
+    errors.extend(validate_take_profit_2_geometry(
+        decision, allow_single_target=True
+    ))
+    if not errors:
         return False
 
-    summary = metric_errors[0]
+    summary = errors[0]
     out.setdefault("decision_adjustments", []).append({
         "from": decision.get("order_type"), "to": "不下单",
-        "reason": summary, "check": "trade_metrics", "errors": list(metric_errors),
+        "reason": summary, "check": "strict2_risk_engine", "errors": errors,
     })
     _clear_decision_to_no_order(decision, reason=summary)
     _set_trace_node_answer(
-        out.get("decision_trace"),
-        "10.3",
-        "否",
-        reason_suffix=f"（程序按 decision 三价校验未通过：{summary}，已改为不下单。）",
+        out.get("decision_trace"), "10.3", "否",
+        reason_suffix=f"（统一风控引擎未通过：{summary}，已改为不下单。）",
     )
     terminal = out.get("terminal")
     if isinstance(terminal, dict):
         terminal["outcome"] = "reject"
         terminal["node_id"] = "10.3"
-        terminal.setdefault(
-            "label",
-            "交易者方程/盈亏比未达标，不下单",
-        )
-    logger.debug("Coerced decision to 不下单 (trade metrics: %s)", summary)
+        terminal["label"] = "严格风控未达标，不下单"
+    logger.info("Strict risk gate rejected proposed trade: %s", summary)
     return True
 
 
