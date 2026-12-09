@@ -132,8 +132,10 @@ def evaluate_trade_plan(
     normalized_symbol = str(symbol or "").upper().replace("/", "").replace(" ", "")
     if normalized_symbol not in SUPPORTED_SYMBOLS:
         errors.append("strict BTC/ETH risk engine only supports BTCUSDT and ETHUSDT")
-    if isinstance(min_net_rr, bool) or not isinstance(min_net_rr, (int, float)) or not math.isfinite(float(min_net_rr)) or min_net_rr <= 0:
-        errors.append("min_net_rr must be a finite positive number")
+    if (isinstance(min_net_rr, bool) or not isinstance(min_net_rr, (int, float))
+            or not math.isfinite(float(min_net_rr))
+            or float(min_net_rr) < MIN_NET_RISK_REWARD):
+        errors.append(f"min_net_rr cannot be lower than the strict {MIN_NET_RISK_REWARD:.2f}:1 floor")
     if decision.get("order_type") not in {"限价单", "突破单", "市价单"}:
         return {"approved": False, "errors": errors, "metrics": None}
     if errors:
