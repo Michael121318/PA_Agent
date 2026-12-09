@@ -125,28 +125,9 @@ def adjust_decision_stop_for_tp1_rr_cap(
     kline_frame: Any = None,
     tick: float | None = None,
 ) -> bool:
-    """Widen stop_loss_price in-place when TP1 RR exceeds the program cap."""
-    if decision.get("order_type") not in ("限价单", "突破单", "市价单"):
-        return False
-    try:
-        entry = float(decision["entry_price"])
-        tp = float(decision["take_profit_price"])
-        sl = float(decision["stop_loss_price"])
-    except (TypeError, ValueError, KeyError):
-        return False
-
-    if tick is None and kline_frame is not None:
-        from pa_agent.util.price_tick import infer_price_tick_from_frame
-
-        tick = infer_price_tick_from_frame(kline_frame)
-
-    new_sl = widen_stop_for_tp1_rr_cap(
-        entry, tp, sl, decision.get("order_direction"), tick=tick
-    )
-    if new_sl is None or abs(new_sl - sl) < 1e-12:
-        return False
-    decision["stop_loss_price"] = new_sl
-    return True
+    """Deprecated compatibility shim: stop-loss levels are immutable here."""
+    _ = decision, kline_frame, tick
+    return False
 
 
 def passes_trader_equation(
