@@ -96,6 +96,23 @@ def test_invalid_geometry_is_rejected_for_long_and_short():
     ) is None
 
 
+def test_un calibrated_model_win_rate_is_not_a_risk_gate():
+    plan = _plan(target=108.0)
+    plan["estimated_win_rate"] = 1
+    result = evaluate_trade_plan(plan, symbol="BTCUSDT", costs=COSTS)
+    assert result["approved"] is True
+
+
+def test_short_plan_uses_correct_net_geometry():
+    result = evaluate_trade_plan(
+        _plan(direction="做空", entry=100.0, stop=102.0, target=92.0),
+        symbol="ETHUSDT",
+        costs=COSTS,
+    )
+    assert result["approved"] is True
+    assert result["metrics"]["net_ratio"] >= 2.0
+
+
 def test_model_decision_is_never_mutated():
     plan = _plan()
     before = copy.deepcopy(plan)
