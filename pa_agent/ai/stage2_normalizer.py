@@ -1657,6 +1657,14 @@ def normalize_stage2(
     if _coerce_breakout_without_basis(out):
         logger.debug("Coerced breakout-without-basis to 限价单 after DecisionNodeEngine")
 
+    # DecisionNodeEngine may refine the final plan; re-run the same gate after
+    # every price/entry adjustment so no post-gate mutation can escape strict2.
+    _coerce_decision_when_trade_metrics_fail(
+        out,
+        decision_stance=decision_stance,
+        kline_frame=kline_frame,
+    )
+
     normalize_stage2_traces(
         out,
         normalization_mode=normalization_mode,
