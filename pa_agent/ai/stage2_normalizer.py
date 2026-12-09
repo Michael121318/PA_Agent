@@ -939,10 +939,15 @@ def _coerce_decision_when_trade_metrics_fail(
 ) -> bool:
     """Apply the same deterministic strict2 gate to primary and lite contracts."""
     decision = out.get("decision")
-    if not isinstance(decision, dict) or decision.get("order_type") not in _TRADE_ORDER_TYPES:
+    if not isinstance(decision, dict):
+        out.pop("risk_metrics", None)
+        return False
+    if decision.get("order_type") not in _TRADE_ORDER_TYPES:
+        decision.pop("risk_metrics", None)
         out.pop("risk_metrics", None)
         return False
 
+    decision.pop("risk_metrics", None)
     out.pop("risk_metrics", None)
     from pa_agent.config.settings import load_settings
     from pa_agent.util.risk_engine import cost_model_from_settings, evaluate_trade_plan
