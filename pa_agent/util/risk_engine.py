@@ -203,3 +203,13 @@ def calculate_position_size(
         "quantity": quantity,
         "estimated_loss_at_stop": quantity * unit_risk,
     }
+
+
+def cost_model_from_settings(settings: Any) -> RiskCostModel:
+    """Build the strict cost model from Settings.risk; absent values fail closed."""
+    cfg = getattr(settings, "risk", None)
+    return RiskCostModel(
+        fee_rate_per_side=getattr(cfg, "fee_rate_per_side", None),
+        slippage_rate_per_side=getattr(cfg, "slippage_rate_per_side", None),
+        funding_rate_buffer=getattr(cfg, "funding_rate_buffer", None),
+    )
