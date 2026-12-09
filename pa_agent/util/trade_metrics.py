@@ -90,21 +90,20 @@ def format_estimated_win_rate_reasoning(decision: dict[str, Any]) -> str:
     return str(decision.get("estimated_win_rate_reasoning", "") or "").strip()
 
 
-# Lower cap: reward must be at least equal to risk (1:1) for any stance.
-MIN_RISK_REWARD_RATIO = 1.0
-# Upper cap on TP1 reward:risk — enforced by widening stop, not by shrinking TP1.
-MAX_TP1_RISK_REWARD_RATIO = 1.0
+# Strict BTC/ETH plan floor. The authoritative check is net RR in risk_engine.
+MIN_RISK_REWARD_RATIO = 2.0
+MAX_TP1_RISK_REWARD_RATIO = None
 
 
 def min_risk_reward_ratio(decision_stance: str | None = None) -> float:
-    """Minimum reward:risk ratio required to place an order (same for all stances)."""
-    _ = decision_stance  # kept for call-site compatibility
+    """Minimum gross RR floor retained for legacy callers."""
+    _ = decision_stance
     return MIN_RISK_REWARD_RATIO
 
 
 def max_risk_reward_ratio() -> float | None:
-    """Maximum TP1 reward:risk after program stop adjustment."""
-    return MAX_TP1_RISK_REWARD_RATIO
+    """No upper TP1 RR cap: structural stops must never be widened."""
+    return None
 
 
 def widen_stop_for_tp1_rr_cap(
