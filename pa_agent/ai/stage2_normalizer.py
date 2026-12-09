@@ -1632,11 +1632,8 @@ def normalize_stage2(
             "breakout entry_price adjusted to basis extreme ± 1 tick (basis=%s)",
             decision.get("entry_basis_bar"),
         )
-    if isinstance(decision, dict) and out.get("analysis_contract") != "lite_contract":
-        from pa_agent.util.trade_metrics import adjust_decision_stop_for_tp1_rr_cap
-
-        if adjust_decision_stop_for_tp1_rr_cap(decision, kline_frame=kline_frame):
-            logger.debug("stop_loss widened to bring TP1 RR within program cap")
+    # Stop-loss is a structural invalidation level. Never widen it to manufacture
+    # an RR value; the strict risk engine either approves the original plan or waits.
     # Planned-limit trace fixes must run BEFORE the trade-metrics coercion:
     # coercion replaces order_type with 不下单, which makes is_planned_limit_order()
     # return False and silently disables the §9.0 / §9.0P upgrades below.
