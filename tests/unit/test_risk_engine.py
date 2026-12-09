@@ -96,7 +96,7 @@ def test_invalid_geometry_is_rejected_for_long_and_short():
     ) is None
 
 
-def test_un calibrated_model_win_rate_is_not_a_risk_gate():
+def test_uncalibrated_model_win_rate_is_not_a_risk_gate():
     plan = _plan(target=108.0)
     plan["estimated_win_rate"] = 1
     result = evaluate_trade_plan(plan, symbol="BTCUSDT", costs=COSTS)
